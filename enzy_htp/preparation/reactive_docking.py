@@ -14,6 +14,7 @@ from typing import List, Tuple, Set, Dict
 from copy import deepcopy
 from multiprocessing import Pool
 
+from enzy_htp.chemical.atoms import X_X_BOND_LENGTH
 import numpy as np
 import pandas as pd
 
@@ -27,7 +28,9 @@ from enzy_htp._interface import (
 import enzy_htp.structure.structure_operation as stru_oper
 from enzy_htp.structure.structure_constraint import (
     StructureConstraint, 
-    CartesianFreeze
+    CartesianFreeze,
+    DistanceConstraint,
+    create_distance_constraint
 )
 
 from enzy_htp.structure.structure_cluster import (
@@ -295,6 +298,58 @@ def mm_minimization(structure:Structure,
 
     for cst in constraints:
         cst.change_topology(structure)
+
+
+def deduce_distance_constraint(a1: Atom, a2: Atom) -> DistanceConstraint:
+    """Automatically determine the ideal distance constraint between two atoms based on their element types.
+    
+    This function infers whether the constraint involves a hydrogen bond (H-X) or a heavier atom bond (X-X)
+    and sets an appropriate target distance based on typical bond lengths.
+    
+    Args:
+        a1: First atom in the distance constraint
+        a2: Second atom in the distance constraint
+        
+    Returns:
+        DistanceConstraint with an appropriate target distance based on atom types
+        
+    Example:
+        # For H-N bond
+        h_atom = structure.get('A.101.H')  
+        n_atom = structure.get('A.101.N')
+        constraint = deduce_distance_constraint(h_atom, n_atom)
+        # Returns DistanceConstraint with target ~1.0 Å
+        
+        # For C-C bond  
+        c1_atom = structure.get('A.101.CA')
+        c2_atom = structure.get('A.102.CB') 
+        constraint = deduce_distance_constraint(c1_atom, c2_atom)
+        # Returns DistanceConstraint with target ~1.5 Å
+    """
+    
+    element1 = a1.element
+    element2 = a2.element
+    
+    # Check for H-X bond
+    if 'H' in [element1, element2]:
+        heavy_element = element2 if element1 == 'H' else element1
+        
+        # Try to get specific H-X bond length from chemical knowledge
+        target_distance = chem.get_h_bond_length(heavy_element)
+
+        if target_distance < 0:
+            # Default to 1.07
+            target_distance = chem.get_h_bond_length('C')
+    else:
+        # For X-X bonds (heavy atom to heavy atom), use typical bond lengths
+        elements = sorted([element1, element2])  # Sort for consistent lookup
+
+        X, Y = elements[0], elements[1]
+        target_distance = chem.get_x_x_bond_length(X, Y, default=1.5)
+
+    # Create and return the distance constraint
+    return create_distance_constraint(a1, a2, target_distance)
+
 
 def dock_ligand(structure:Structure,
                     ligand:Ligand,

@@ -6,7 +6,7 @@ of EnzyHTP. Responsibilities include identification and mapping of residues, met
 Author: Chris Jurich <chris.jurich@vanerbilt.edu>
 Date: 2022-03-19
 """
-from .atoms import get_h_bond_length, get_valid_generic_atom_name
+from .atoms import get_h_bond_length, get_x_x_bond_length, get_valid_generic_atom_name
 from .enum import ResidueType
 from .metal import METAL_MAPPER, METAL_CENTER_MAP, get_atom_radii
 from .solvent import RD_SOLVENT_LIST, RD_NON_LIGAND_LIST, COUNTER_ION_LIST

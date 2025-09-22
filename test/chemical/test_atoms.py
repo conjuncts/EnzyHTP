@@ -37,3 +37,29 @@ def test_get_valid_generic_atom_name():
     """Test using a made up atom list. make sure unique names are generated and orders are not changed"""
     test_atom_names = ["N", "H", "O", "C", "N", "H", "O", "C", "N", "H", "O", "C", "P"]
     assert chem.get_valid_generic_atom_name(test_atom_names) == ['N', 'H', 'O', 'C', 'N1', 'H1', 'O1', 'C1', 'N2', 'H2', 'O2', 'C2', 'P']
+
+
+def test_get_x_x_bond_length_valid_inputs():
+    """Testing that the correct X-X bond values are supplied for defined values."""
+    # Test values that exist in the X_X_BOND_LENGTH dictionary
+    assert is_close(chem.get_x_x_bond_length("C", "C"), 1.5)
+    assert is_close(chem.get_x_x_bond_length("C", "N"), 1.5)
+    assert is_close(chem.get_x_x_bond_length("C", "O"), 1.5)
+    assert is_close(chem.get_x_x_bond_length("C", "S"), 1.8)
+    
+    # Test order independence (should give same result regardless of order)
+    assert is_close(chem.get_x_x_bond_length("N", "C"), 1.5)
+    assert is_close(chem.get_x_x_bond_length("O", "C"), 1.5)
+    assert is_close(chem.get_x_x_bond_length("S", "C"), 1.8)
+
+
+def test_get_x_x_bond_length_invalid_inputs():
+    """Testing that the default value is supplied for undefined bond pairs."""
+    # Test with default -1.0
+    assert is_close(chem.get_x_x_bond_length("X", "Y"), -1.0)
+    assert is_close(chem.get_x_x_bond_length("P", "F"), -1.0)
+    assert is_close(chem.get_x_x_bond_length("N", "N"), -1.0)  # Not defined in current X_X_BOND_LENGTH
+    
+    # Test with custom default
+    assert is_close(chem.get_x_x_bond_length("X", "Y", default=2.0), 2.0)
+    assert is_close(chem.get_x_x_bond_length("P", "F", default=1.75), 1.75)
